@@ -1,0 +1,54 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Downloading source code from GitHub'
+                checkout scm
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo 'Building Docker image'
+                sh 'docker build -t devops-web:latest .'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Checking Docker image'
+                sh 'docker image inspect devops-web:latest'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo 'Deploying application'
+
+                sh '''
+                    docker stop devops-web || true
+                    docker rm devops-web || true
+
+                    docker run -d \
+                    --name devops-web \
+                    --restart unless-stopped \
+                    -p 80:80 \
+                    devops-web:latest
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD Pipeline Successfully Completed!'
+        }
+
+        failure {
+            echo 'CI/CD Pipeline Failed!'
+        }
+    }
+}
